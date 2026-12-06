@@ -12,10 +12,12 @@ import org.apache.log4j.Logger;
 
 import com.fs.starfarer.api.EveryFrameScript;
 import com.fs.starfarer.api.Global;
+import com.fs.starfarer.api.campaign.CampaignFleetAPI;
 import com.fs.starfarer.api.campaign.FactionAPI;
 import com.fs.starfarer.api.campaign.StarSystemAPI;
 import com.fs.starfarer.api.campaign.comm.CommMessageAPI.MessageClickAction;
 import com.fs.starfarer.api.campaign.comm.IntelInfoPlugin;
+import com.fs.starfarer.api.campaign.econ.Industry;
 import com.fs.starfarer.api.campaign.econ.MarketAPI;
 import com.fs.starfarer.api.campaign.econ.MarketConditionAPI;
 import com.fs.starfarer.api.impl.campaign.command.WarSimScript;
@@ -23,6 +25,8 @@ import com.fs.starfarer.api.impl.campaign.econ.RecentUnrest;
 import com.fs.starfarer.api.impl.campaign.econ.ShippingDisruption;
 import com.fs.starfarer.api.impl.campaign.ids.Conditions;
 import com.fs.starfarer.api.impl.campaign.ids.Factions;
+import com.fs.starfarer.api.impl.campaign.ids.Industries;
+import com.fs.starfarer.api.loading.IndustrySpecAPI;
 import com.fs.starfarer.api.impl.campaign.intel.BaseIntelPlugin;
 import com.fs.starfarer.api.impl.campaign.intel.MessageIntel;
 import com.fs.starfarer.api.impl.campaign.ids.Stats;
@@ -46,8 +50,8 @@ import com.fs.starfarer.api.util.WeightedRandomPicker;
  * - Destroying a base does NOT make future bases spawn at higher tiers
  *   (vanilla's numDestroyed * 200 days rule is dropped); the vanilla 6-18
  *   month respawn freeze after a kill is kept.
- * - Base defense fleets scale with base tier (vanilla keeps 2 light + 1
- *   medium patrols at every tier).
+ * - The station itself scales with base tier: tier 4 is a Battlestation and
+ *   tier 5 a Star Fortress (vanilla never builds past an Orbital Station).
  */
 public class PatronageBaseManager extends PirateBaseManager {
 
@@ -65,6 +69,25 @@ public class PatronageBaseManager extends PirateBaseManager {
 	protected transient Map<String, Float> lastDisruptionSeen;
 	protected transient boolean plunderBaselined;
 
+	// transient: false after every load, so patrol scaling is re-applied on
+	// the first frame instead of waiting for the monthly tick
+	protected transient boolean defensesApplied;
+
+	// faction strikes on bases: the one operation in progress, when each
+	// faction last sent one (faction id -> clock timestamp), and kills claimed
+	// by a strike but not yet booked (base market id -> faction name)
+	protected BaseStrikeIntel activeStrike;
+	protected Map<String, Long> strikeCooldowns = new HashMap<String, Long>();
+	protected Map<String, String> strikeKills = new HashMap<String, String>();
+
+	// retaliation: raids already booked as a grievance (each raid counts
+	// once), and the grudges themselves, keyed by the raided faction's id:
+	// which base raided it, when, and which system was hit
+	protected List<RaidIntel> grievanceRaids = new ArrayList<RaidIntel>();
+	protected Map<String, String> retaliationBase = new HashMap<String, String>();
+	protected Map<String, Long> retaliationSince = new HashMap<String, Long>();
+	protected Map<String, String> retaliationFor = new HashMap<String, String>();
+
 	/**
 	 * XStream skips constructors and field initializers when loading a save,
 	 * so any field added after a save was created comes back null. Guard
@@ -78,6 +101,12 @@ public class PatronageBaseManager extends PirateBaseManager {
 		if (spawnInterval == null) spawnInterval = new IntervalUtil(CHECK_DAYS * 0.75f, CHECK_DAYS * 1.25f);
 		if (plunderInterval == null) plunderInterval = new IntervalUtil(4f, 6f);
 		if (trackedRaids == null) trackedRaids = new ArrayList<RaidIntel>();
+		if (strikeCooldowns == null) strikeCooldowns = new HashMap<String, Long>();
+		if (strikeKills == null) strikeKills = new HashMap<String, String>();
+		if (grievanceRaids == null) grievanceRaids = new ArrayList<RaidIntel>();
+		if (retaliationBase == null) retaliationBase = new HashMap<String, String>();
+		if (retaliationSince == null) retaliationSince = new HashMap<String, Long>();
+		if (retaliationFor == null) retaliationFor = new HashMap<String, String>();
 		lastDisruptionSeen = new HashMap<String, Float>();
 		plunderBaselined = false;
 		return this;
@@ -110,14 +139,30 @@ public class PatronageBaseManager extends PirateBaseManager {
 			if (event.isDone()) remove.add(event);
 		}
 		for (EveryFrameScript event : remove) {
-			if (event instanceof PirateBaseIntel && PiratePatConfig.enabled()) {
-				PirateBaseIntel base = (PirateBaseIntel) event;
-				String systemName = base.getSystem() != null
-						? base.getSystem().getNameWithLowercaseTypeShort() : "unknown system";
+			if (!(event instanceof PirateBaseIntel)) continue;
+			PirateBaseIntel base = (PirateBaseIntel) event;
+			// a faction strike claims the kill unless the player got there first
+			String struckBy = base.getMarket() != null
+					? strikeKills.remove(base.getMarket().getId()) : null;
+			if (!PiratePatConfig.enabled()) continue;
+
+			String systemName = base.getSystem() != null
+					? base.getSystem().getNameWithLowercaseTypeShort() : "unknown system";
+			boolean byPlayer = base instanceof PatronageBaseIntel
+					&& ((PatronageBaseIntel) base).wasDestroyedByPlayer();
+			if (struckBy != null && !byPlayer) {
+				PiratePatData.reportBaseDestroyedByFaction(systemName, struckBy);
+			} else {
 				PiratePatData.reportBaseDestroyed(systemName);
 			}
 		}
 		active.removeAll(remove);
+
+		applyStationScaling();
+		if (!defensesApplied) { // once per load, so a changed setting lands at once
+			defensesApplied = true;
+			applyDefenseScaling();
+		}
 
 		econInterval.advance(days);
 		if (econInterval.intervalElapsed()) {
@@ -127,6 +172,7 @@ public class PatronageBaseManager extends PirateBaseManager {
 				UnderworldTithe.collectMonthly(getActiveCount());
 				PiratePatData.decayNetTrade();
 				PiratePatData.flushPlunderLedger();
+				considerBaseStrike();
 			}
 			applyDefenseScaling();
 		}
@@ -143,6 +189,10 @@ public class PatronageBaseManager extends PirateBaseManager {
 			if (PiratePatConfig.enabled()) {
 				trackAdoptedBaseRaids();
 				checkBasePurchase();
+				if (PiratePatConfig.strikesEnabled() && PiratePatConfig.strikeRetaliation()) {
+					noteRaidGrievances();
+					considerRetaliation();
+				}
 			}
 		}
 	}
@@ -475,41 +525,439 @@ public class PatronageBaseManager extends PirateBaseManager {
 		return pirateStr / enemyStr;
 	}
 
+	// ------------------------------------------------------------------
+	// Faction strikes on pirate bases
+	// ------------------------------------------------------------------
+
+	/** A strike some faction could mount right now. */
+	protected static class StrikePlan {
+		FactionAPI faction;
+		PirateBaseIntel base;
+		List<MarketAPI> sources;
+		float fp;
+	}
+
+	/** Rough fleet points of a light / medium / heavy patrol, before the market's fleet-size multiplier. */
+	protected static final float PATROL_FP_LIGHT = 20f;
+	protected static final float PATROL_FP_MEDIUM = 37f;
+	protected static final float PATROL_FP_HEAVY = 62f;
+	/** A strike draws on at most this many of a faction's military markets. */
+	protected static final int STRIKE_MAX_SOURCES = 3;
+
+	/** Called by a strike when the base it was sent against has fallen. */
+	public void noteStrikeKill(PirateBaseIntel base, FactionAPI faction) {
+		if (base == null || base.getMarket() == null || faction == null) return;
+		strikeKills.put(base.getMarket().getId(), faction.getDisplayName());
+	}
+
 	/**
-	 * Vanilla base defenses never grow with tier: 2 light + 1 medium patrol at
-	 * ~0.75x fleet size, whether the station is a wreck or fully restored.
-	 * With scaling on, higher tiers field more and bigger patrols. Applied via
-	 * dynamic stats on the (hidden) base market, so the ordinary patrol
-	 * spawning machinery picks it up live.
+	 * Once a month, maybe: a faction whose colonies a base is preying on sends
+	 * its military to destroy that base. One operation at a time sector-wide.
+	 *
+	 * Who: any faction with a colony in the system the base is currently
+	 * targeting, provided it is hostile to the base's faction, is not the
+	 * player, not pirates, not a machine faction, and has not sent a strike
+	 * within the cooldown.
+	 *
+	 * Whether it can: the strike is sized to what the base actually has -
+	 * station, garrison and patrols, so a Star Fortress calls for several
+	 * times the force a tier-1 wreck does - and the faction's military
+	 * markets must be able to field that much. A faction that can't, doesn't
+	 * try; a minor power simply has to live with a fortress on its doorstep.
+	 */
+	protected void considerBaseStrike() {
+		if (!PiratePatConfig.strikesEnabled()) return;
+		if (isStrikeUnderway()) return;
+		if (random.nextFloat() >= PiratePatConfig.strikeChancePerMonth()) return;
+
+		WeightedRandomPicker<StrikePlan> picker = new WeightedRandomPicker<StrikePlan>(random);
+		for (PirateBaseIntel base : getBases()) {
+			StarSystemAPI preyedOn = base.getTarget();
+			if (preyedOn == null || base.getMarket() == null || base.getEntity() == null) continue;
+			FactionAPI pirates = base.getMarket().getFaction();
+
+			Set<String> seen = new HashSet<String>();
+			for (MarketAPI victim : Misc.getMarketsInLocation(preyedOn)) {
+				FactionAPI faction = victim.getFaction();
+				if (victim.isHidden() || faction == null) continue;
+				if (!seen.add(faction.getId())) continue;
+				if (!canStrike(faction, pirates)) continue;
+
+				StrikePlan plan = planStrike(faction, base);
+				if (plan != null) picker.add(plan, 1f);
+			}
+		}
+
+		StrikePlan plan = picker.pick();
+		if (plan == null) {
+			if (PiratePatConfig.debugLogging()) {
+				log.info("Base strike roll passed, but no faction preyed on by a base has the means");
+			}
+			return;
+		}
+		launchStrike(plan, null);
+	}
+
+	/** True while a strike is organizing, en route or fighting. */
+	protected boolean isStrikeUnderway() {
+		if (activeStrike != null && !activeStrike.isEnding() && !activeStrike.isEnded()) return true;
+		activeStrike = null;
+		return false;
+	}
+
+	/**
+	 * Sends a planned strike on its way. `raidedSystem` is set when it answers
+	 * a raid (named in the intel and ledger), null for a strike on a base
+	 * that has merely been preying on the faction. False if there was no
+	 * route to the base.
+	 */
+	protected boolean launchStrike(StrikePlan plan, String raidedSystem) {
+		BaseStrikeIntel strike = new BaseStrikeIntel(plan.faction, plan.sources, plan.base,
+				plan.fp, 20f + random.nextFloat() * 20f, raidedSystem);
+		if (strike.isEnding() || strike.isEnded()) return false; // no route to the base
+
+		activeStrike = strike;
+		strikeCooldowns.put(plan.faction.getId(), Global.getSector().getClock().getTimestamp());
+		String line = Misc.ucFirst(plan.faction.getDisplayName())
+				+ " forces prepare a strike on the base in the "
+				+ plan.base.getSystem().getNameWithLowercaseTypeShort();
+		if (raidedSystem != null) line += ", answering the raid on the " + raidedSystem;
+		PiratePatData.addLedger(line, 0f);
+
+		if (PiratePatConfig.debugLogging()) {
+			log.info("Base strike" + (raidedSystem != null ? " (retaliation)" : "") + ": "
+					+ plan.faction.getId() + " -> " + plan.base.getMarket().getName()
+					+ " (tier " + (plan.base.getTier().ordinal() + 1) + "), " + (int) plan.fp
+					+ " FP from " + plan.sources.size() + " market(s)");
+		}
+		return true;
+	}
+
+	/**
+	 * Books every newly launched raid from a pirate base (war-chest or
+	 * adopted vanilla) as a grudge held by each faction it is aimed at - the
+	 * factions with colonies in the target system that would strike a base
+	 * at all. A later raid by another base replaces an older grudge: the
+	 * faction answers the most recent insult.
+	 */
+	protected void noteRaidGrievances() {
+		Iterator<RaidIntel> seen = grievanceRaids.iterator();
+		while (seen.hasNext()) {
+			RaidIntel raid = seen.next();
+			if (raid.isEnding() || raid.isEnded()) seen.remove();
+		}
+
+		Map<MarketAPI, PirateBaseIntel> baseByMarket = new HashMap<MarketAPI, PirateBaseIntel>();
+		for (PirateBaseIntel base : getBases()) {
+			if (base.getMarket() != null) baseByMarket.put(base.getMarket(), base);
+		}
+		if (baseByMarket.isEmpty()) return;
+
+		long now = Global.getSector().getClock().getTimestamp();
+		for (IntelInfoPlugin intel : Global.getSector().getIntelManager().getIntel(RaidIntel.class)) {
+			RaidIntel raid = (RaidIntel) intel;
+			if (raid instanceof BaseStrikeIntel) continue;
+			if (raid.isEnding() || raid.isEnded()) continue;
+			if (grievanceRaids.contains(raid)) continue;
+			if (raid.getAssembleStage() == null) continue;
+
+			PirateBaseIntel from = null;
+			for (MarketAPI source : raid.getAssembleStage().getSources()) {
+				from = baseByMarket.get(source);
+				if (from != null) break;
+			}
+			if (from == null) continue;
+			grievanceRaids.add(raid);
+
+			StarSystemAPI target = raid.getSystem();
+			if (target == null) continue;
+			FactionAPI pirates = from.getMarket().getFaction();
+			Set<String> factions = new HashSet<String>();
+			for (MarketAPI victim : Misc.getMarketsInLocation(target)) {
+				FactionAPI faction = victim.getFaction();
+				if (victim.isHidden() || faction == null) continue;
+				if (!factions.add(faction.getId())) continue;
+				if (!isStrikeFaction(faction, pirates)) continue;
+
+				retaliationBase.put(faction.getId(), from.getMarket().getId());
+				retaliationSince.put(faction.getId(), now);
+				retaliationFor.put(faction.getId(), target.getNameWithLowercaseTypeShort());
+				if (PiratePatConfig.debugLogging()) {
+					log.info("Retaliation owed: " + faction.getId() + " -> base "
+							+ from.getMarket().getName() + " for the raid on " + target.getName());
+				}
+			}
+		}
+	}
+
+	/**
+	 * Answers the oldest standing grudge whose faction can field the force
+	 * - no monthly roll and no cooldown, but still one strike at a time and
+	 * still only with the means. A faction that can't afford it yet keeps the
+	 * grudge until the window runs out; a grudge whose base is gone, or whose
+	 * faction has made peace with the pirates, is dropped.
+	 */
+	protected void considerRetaliation() {
+		if (retaliationBase.isEmpty() || isStrikeUnderway()) return;
+
+		List<String> order = new ArrayList<String>(retaliationBase.keySet());
+		java.util.Collections.sort(order, new java.util.Comparator<String>() {
+			public int compare(String a, String b) {
+				return Long.compare(since(a), since(b));
+			}
+		});
+
+		for (String factionId : order) {
+			if (Global.getSector().getClock().getElapsedDaysSince(since(factionId))
+					> PiratePatConfig.retaliationWindowDays()) {
+				dropGrievance(factionId);
+				continue;
+			}
+			FactionAPI faction = Global.getSector().getFaction(factionId);
+			PirateBaseIntel base = null;
+			for (PirateBaseIntel curr : getBases()) {
+				if (curr.getMarket() != null
+						&& curr.getMarket().getId().equals(retaliationBase.get(factionId))) {
+					base = curr;
+					break;
+				}
+			}
+			if (faction == null || base == null || base.isEnding() || base.isEnded()
+					|| base.getEntity() == null
+					|| !isStrikeFaction(faction, base.getMarket().getFaction())) {
+				dropGrievance(factionId);
+				continue;
+			}
+
+			StrikePlan plan = planStrike(faction, base);
+			if (plan == null) {
+				if (PiratePatConfig.debugLogging()) {
+					log.info("Retaliation pending: " + factionId + " lacks the force for base "
+							+ base.getMarket().getName() + " (tier " + (base.getTier().ordinal() + 1) + ")");
+				}
+				continue;
+			}
+			String raided = retaliationFor.get(factionId);
+			dropGrievance(factionId);
+			if (launchStrike(plan, raided)) return;
+		}
+	}
+
+	protected long since(String factionId) {
+		Long t = retaliationSince.get(factionId);
+		return t != null ? t : 0L;
+	}
+
+	protected void dropGrievance(String factionId) {
+		retaliationBase.remove(factionId);
+		retaliationSince.remove(factionId);
+		retaliationFor.remove(factionId);
+	}
+
+	/** Who would ever strike a pirate base: hostile to it, and not the player, pirates or machines. */
+	protected boolean isStrikeFaction(FactionAPI faction, FactionAPI pirates) {
+		if (faction.isPlayerFaction()) return false;
+		if (Misc.isPirateFaction(faction)) return false;
+		if (UnderworldTithe.isOutsideUnderworldEconomy(faction)) return false;
+		return faction.isHostileTo(pirates);
+	}
+
+	protected boolean canStrike(FactionAPI faction, FactionAPI pirates) {
+		if (!isStrikeFaction(faction, pirates)) return false;
+
+		Long last = strikeCooldowns.get(faction.getId());
+		if (last != null && Global.getSector().getClock().getElapsedDaysSince(last)
+				< PiratePatConfig.strikeCooldownDays()) {
+			return false;
+		}
+		return true;
+	}
+
+	/**
+	 * Sizes a strike by `faction` against `base`, or returns null if the
+	 * faction's military doesn't have the means. The force needed is the
+	 * base's current defense strength times the configured margin; the force
+	 * available is the committed fraction of the patrol strength of the
+	 * faction's (up to three) strongest military markets.
+	 */
+	protected StrikePlan planStrike(FactionAPI faction, PirateBaseIntel base) {
+		List<MarketAPI> military = new ArrayList<MarketAPI>();
+		for (MarketAPI market : Misc.getFactionMarkets(faction)) {
+			if (market.isHidden() || !market.isInEconomy()) continue;
+			if (!Misc.isMilitary(market)) continue;
+			if (market.getPrimaryEntity() == null || !market.getPrimaryEntity().isAlive()) continue;
+			if (patrolFP(market) <= 0f) continue;
+			military.add(market);
+		}
+		if (military.isEmpty()) return null;
+
+		java.util.Collections.sort(military, new java.util.Comparator<MarketAPI>() {
+			public int compare(MarketAPI a, MarketAPI b) {
+				return Float.compare(patrolFP(b), patrolFP(a));
+			}
+		});
+		while (military.size() > STRIKE_MAX_SOURCES) {
+			military.remove(military.size() - 1);
+		}
+
+		float availableFP = 0f;
+		for (MarketAPI market : military) {
+			availableFP += patrolFP(market) * PiratePatConfig.strikeCommitFraction();
+		}
+
+		// fleet points -> strength the way raid routes are rated (quality,
+		// fleet size and officer doctrine of the market the fleets sail from)
+		float strPerFP = Math.max(0.1f, Misc.getAdjustedStrength(1f, military.get(0)));
+		float neededFP = BaseStrikeIntel.defenseStrength(base)
+				* PiratePatConfig.strikeStrengthMult() / strPerFP;
+		if (neededFP <= 0f || availableFP < neededFP) return null;
+
+		StrikePlan plan = new StrikePlan();
+		plan.faction = faction;
+		plan.base = base;
+		plan.sources = military;
+		// a little slack either way, so the outcome isn't a foregone conclusion
+		plan.fp = Math.min(availableFP, neededFP * (0.85f + random.nextFloat() * 0.4f));
+		return plan;
+	}
+
+	/** Fleet points of patrols a military market keeps flying, before its fleet-size multiplier. */
+	protected static float patrolFP(MarketAPI market) {
+		float light = market.getStats().getDynamic().getMod(Stats.PATROL_NUM_LIGHT_MOD).computeEffective(0f);
+		float medium = market.getStats().getDynamic().getMod(Stats.PATROL_NUM_MEDIUM_MOD).computeEffective(0f);
+		float heavy = market.getStats().getDynamic().getMod(Stats.PATROL_NUM_HEAVY_MOD).computeEffective(0f);
+		return Math.max(0f, light) * PATROL_FP_LIGHT
+				+ Math.max(0f, medium) * PATROL_FP_MEDIUM
+				+ Math.max(0f, heavy) * PATROL_FP_HEAVY;
+	}
+
+	/**
+	 * Patrol fleets around a base. Vanilla already grows these with tier (a
+	 * tier-5 base fields 4 light, 3 medium and 2 heavy patrols at +75% fleet
+	 * size), so nothing is stacked on the patrol COUNTS any more - the war
+	 * chest's money goes into the station instead (applyStationScaling). What
+	 * is left is one optional knob on patrol fleet SIZE, 1.0 = vanilla.
+	 *
+	 * Always clears the extra medium/heavy patrols older versions of this mod
+	 * added, which are saved on the market's stats and would otherwise never
+	 * go away.
 	 */
 	protected void applyDefenseScaling() {
-		boolean enabled = PiratePatConfig.enabled() && PiratePatConfig.defenseScaling();
+		boolean enabled = PiratePatConfig.enabled();
 		for (PirateBaseIntel base : getBases()) {
 			MarketAPI market = base.getMarket();
 			if (market == null) continue;
 
-			if (!enabled) {
-				market.getStats().getDynamic().getMod(Stats.PATROL_NUM_MEDIUM_MOD).unmodifyFlat(DEFENSE_MOD_ID);
-				market.getStats().getDynamic().getMod(Stats.PATROL_NUM_HEAVY_MOD).unmodifyFlat(DEFENSE_MOD_ID);
-				market.getStats().getDynamic().getMod(Stats.COMBAT_FLEET_SIZE_MULT).unmodifyMult(DEFENSE_MOD_ID);
-				continue;
-			}
+			market.getStats().getDynamic().getMod(Stats.PATROL_NUM_MEDIUM_MOD).unmodifyFlat(DEFENSE_MOD_ID);
+			market.getStats().getDynamic().getMod(Stats.PATROL_NUM_HEAVY_MOD).unmodifyFlat(DEFENSE_MOD_ID);
 
 			int ord = base.getTier().ordinal(); // 0..4
-			int medium = 0;
-			int heavy = 0;
-			if (ord == 2) medium = 1;
-			else if (ord == 3) { medium = 1; heavy = 1; }
-			else if (ord >= 4) { medium = 2; heavy = 2; }
+			float sizeMult = 1f + (PiratePatConfig.patrolSizeTier5() - 1f) * ord / 4f;
+			if (!enabled || Math.abs(sizeMult - 1f) < 0.001f) {
+				market.getStats().getDynamic().getMod(Stats.COMBAT_FLEET_SIZE_MULT).unmodifyMult(DEFENSE_MOD_ID);
+			} else {
+				market.getStats().getDynamic().getMod(Stats.COMBAT_FLEET_SIZE_MULT)
+						.modifyMult(DEFENSE_MOD_ID, sizeMult, "War chest funding");
+			}
+		}
+	}
 
-			float sizeMult = 1f + (PiratePatConfig.defenseFleetSizeMax() - 1f) * ord / 4f;
+	/**
+	 * How far up its station line a base of this tier is built: 0 = the
+	 * line's first station (vanilla - every pirate base is an Orbital Station,
+	 * with modules knocked out below tier 4), 1 = Battlestation, 2 = Star
+	 * Fortress.
+	 */
+	public static int stationGradeForTier(int tierOrdinal) {
+		if (!PiratePatConfig.enabled() || !PiratePatConfig.stationScaling()) return 0;
+		if (tierOrdinal >= 4) return 2;
+		if (tierOrdinal == 3) return 1;
+		return 0;
+	}
 
-			market.getStats().getDynamic().getMod(Stats.PATROL_NUM_MEDIUM_MOD)
-					.modifyFlat(DEFENSE_MOD_ID, medium, "War chest funding");
-			market.getStats().getDynamic().getMod(Stats.PATROL_NUM_HEAVY_MOD)
-					.modifyFlat(DEFENSE_MOD_ID, heavy, "War chest funding");
-			market.getStats().getDynamic().getMod(Stats.COMBAT_FLEET_SIZE_MULT)
-					.modifyMult(DEFENSE_MOD_ID, sizeMult, "War chest funding");
+	/**
+	 * Vanilla never builds a pirate base past an Orbital Station: tiers 1-3
+	 * are that station with modules missing, tiers 4 and 5 are the same intact
+	 * one. Here the top tiers get the real thing - tier 4 a Battlestation,
+	 * tier 5 a Star Fortress, in whichever tech line the base rolled.
+	 *
+	 * Runs after the bases have advanced, so it simply corrects whatever
+	 * station vanilla's own code just (re)built: a fresh purchase, a tier-up,
+	 * a base from an older save, or the setting being switched. Covers adopted
+	 * vanilla bases too. Swaps the same way vanilla's tier-up does (remove the
+	 * industry, add the new one finished), and never while the station is in
+	 * a fight.
+	 */
+	protected void applyStationScaling() {
+		for (EveryFrameScript s : active) {
+			if (!(s instanceof PirateBaseIntel)) continue;
+			PirateBaseIntel base = (PirateBaseIntel) s;
+			if (base.isEnding() || base.isEnded()) continue;
+			MarketAPI market = base.getMarket();
+			if (market == null) continue;
+
+			Industry station = null;
+			for (Industry curr : market.getIndustries()) {
+				if (curr.getSpec().hasTag(Industries.TAG_STATION)) {
+					station = curr;
+					break;
+				}
+			}
+			if (station == null) continue;
+
+			String want = stationIdForGrade(station.getId(),
+					stationGradeForTier(base.getTier().ordinal()));
+			if (want == null || want.equals(station.getId())) continue;
+
+			CampaignFleetAPI fleet = Misc.getStationFleet(market);
+			if (fleet != null && fleet.getBattle() != null) continue;
+
+			market.removeIndustry(station.getId(), null, false);
+			market.addIndustry(want);
+			Industry added = market.getIndustry(want);
+			if (added != null) added.finishBuildingOrUpgrading();
+
+			if (PiratePatConfig.debugLogging()) {
+				log.info("Pirate base " + market.getName() + " (tier "
+						+ (base.getTier().ordinal() + 1) + "): station " + station.getId()
+						+ " -> " + want);
+			}
+		}
+	}
+
+	/**
+	 * The industry id `grade` steps up the station line `currentId` belongs
+	 * to, following the upgrade/downgrade links in industries.csv - so it
+	 * works for the low-tech, midline and high-tech lines alike, and for any
+	 * modded station a faction's pirate bases use. A line that stops short
+	 * (no further upgrade) just yields its best station.
+	 */
+	protected static String stationIdForGrade(String currentId, int grade) {
+		String id = currentId;
+		for (int i = 0; i < 4; i++) {
+			IndustrySpecAPI spec = industrySpecOrNull(id);
+			if (spec == null) return currentId;
+			String down = spec.getDowngrade();
+			if (down == null || down.isEmpty() || industrySpecOrNull(down) == null) break;
+			id = down;
+		}
+		for (int i = 0; i < grade; i++) {
+			IndustrySpecAPI spec = industrySpecOrNull(id);
+			if (spec == null) break;
+			String up = spec.getUpgrade();
+			if (up == null || up.isEmpty()) break;
+			IndustrySpecAPI upSpec = industrySpecOrNull(up);
+			if (upSpec == null || !upSpec.hasTag(Industries.TAG_STATION)) break;
+			id = up;
+		}
+		return id;
+	}
+
+	protected static IndustrySpecAPI industrySpecOrNull(String id) {
+		try {
+			return Global.getSettings().getIndustrySpec(id);
+		} catch (Throwable t) {
+			return null;
 		}
 	}
 }

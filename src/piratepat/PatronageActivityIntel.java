@@ -15,7 +15,8 @@ import com.fs.starfarer.api.impl.campaign.intel.events.PiracyRespiteScript;
  * own money. Past the configured thresholds (lifetime contribution and share
  * of underworld income), the respite exemption for player-owned markets no
  * longer applies: your colonies get the activity penalties and ambient fleets
- * like anyone else's. Never raids - only the vanilla ambient pressure.
+ * like anyone else's. (Raids on your colonies are a separate matter, gated
+ * by the same piercing rule - see PatronageBaseIntel.canRaidPlayerColonies.)
  *
  * The player's share dilutes over time as the pirate economy earns its own
  * money, so laying off the black market eventually restores the respite.

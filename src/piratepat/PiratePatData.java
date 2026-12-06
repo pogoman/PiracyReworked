@@ -254,6 +254,17 @@ public class PiratePatData {
 	}
 
 	/**
+	 * A base lost to a faction's strike force rather than to the player: it
+	 * counts as destroyed, but nobody's ledger lightens - the player didn't
+	 * do the demolishing.
+	 */
+	public static void reportBaseDestroyedByFaction(String systemName, String factionName) {
+		incrI(KEY_BASES_DESTROYED);
+		addLedger("Pirate base in the " + systemName + " destroyed by "
+				+ factionName + " forces", 0f);
+	}
+
+	/**
 	 * Destroying pirate ships in battle chips away at the contribution
 	 * ledger - one ledger entry per battle.
 	 */

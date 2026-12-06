@@ -116,11 +116,27 @@ public class PiratePatConfig {
 
 	public static boolean garrisonEnabled() { return b("piratepat_garrisonEnabled"); }
 	public static float garrisonFPBase() { return i("piratepat_garrisonFPBase"); }
-	public static float garrisonFPPerTier() { return i("piratepat_garrisonFPPerTier"); }
+	// Renamed from garrisonFPPerTier / defenseFleetSizeMax when the defaults
+	// were cut: LunaLib keeps every value it has ever saved, so under the old
+	// keys an updating player would silently keep the old, larger fleets.
+	public static float garrisonFPStep() { return i("piratepat_garrisonFPStep"); }
 	public static float garrisonRespawnDays() { return i("piratepat_garrisonRespawnDays"); }
 
-	public static boolean defenseScaling() { return b("piratepat_defenseScaling"); }
-	public static float defenseFleetSizeMax() { return f("piratepat_defenseFleetSizeMax"); }
+	public static boolean stationScaling() { return b("piratepat_stationScaling"); }
+	public static float patrolSizeTier5() { return f("piratepat_patrolSizeTier5"); }
+	public static float raidSizeTier5() { return f("piratepat_raidSizeTier5"); }
+
+	// --- Raids on the player, and factions striking back at bases ---
+
+	public static boolean raidPlayerColonies() { return b("piratepat_raidPlayerColonies"); }
+
+	public static boolean strikesEnabled() { return b("piratepat_strikesEnabled"); }
+	public static float strikeChancePerMonth() { return f("piratepat_strikeChancePerMonth"); }
+	public static float strikeStrengthMult() { return f("piratepat_strikeStrengthMult"); }
+	public static float strikeCommitFraction() { return f("piratepat_strikeCommitFraction"); }
+	public static float strikeCooldownDays() { return i("piratepat_strikeCooldownDays"); }
+	public static boolean strikeRetaliation() { return b("piratepat_strikeRetaliation"); }
+	public static float retaliationWindowDays() { return i("piratepat_retaliationWindowDays"); }
 
 	public static boolean baseBountyScaling() { return b("piratepat_baseBountyScaling"); }
 	public static float baseBountyTier1() { return i("piratepat_baseBountyTier1"); }

@@ -104,7 +104,7 @@ war chest overflows with your own money: once your lifetime contribution and
 your share of the underworld's income cross the configured thresholds
 (500k / 25% by default), chest-funded bases resume preying on your colonies -
 the vanilla pirate activity condition (accessibility/stability drain,
-ambient fleets), never raids. Your share dilutes as the underworld earns its
+ambient fleets) and, unless switched off, raids. Your share dilutes as the underworld earns its
 own money (tithe included), so laying off eventually restores the respite.
 Hunting pirates also offsets your ledger: destroyed bases and fleets reduce
 your lifetime contribution.
@@ -199,9 +199,29 @@ on screen the whole time.
 
 ## Everything else
 
-- **Scaling defenses**: tier 3+ bases field additional medium/heavy patrols
-  and bigger fleets, plus a tier-scaled garrison stationed on the base - a
-  tier 5 base is a fortress.
+- **Scaling defenses**: vanilla never builds a pirate base past an Orbital
+  Station. Here a tier 4 base is a Battlestation and a tier 5 base a Star
+  Fortress, with a modest tier-scaled garrison stationed on it. Patrols are
+  left at vanilla's own per-tier numbers - the money goes into the station,
+  not into a swarm of fleets around it. Raid fleets are sized separately and
+  grow with tier (up to double at tier 5) without costing the chest more.
+- **Raids on your colonies**: vanilla never raids a system with a player
+  colony in it - a base preying on you only disrupts your shipping. Here
+  war-chest bases raid you exactly as they raid everyone else: same fleets,
+  same stages, same warning in your intel. Your colonies have to be hostile
+  to the base's faction; a deal with the base commander, Kanta's Protection
+  or an unpierced Piracy Respite still keeps the raiders away. Configurable.
+- **The factions hit back**: a faction with a colony in the system a base is
+  preying on may send its military to destroy that base - real task forces
+  from its own military markets, visible in your intel. It has to be hostile
+  to the pirates and has to have the means: a strike is sized to the base's
+  actual defenses, so a Star Fortress takes several times the force a tier 1
+  wreck does, and a minor power simply can't. A faction that gets raided
+  from a base retaliates against that base: no waiting on a monthly roll,
+  just on the means and on any strike already underway. One strike at a
+  time; never
+  the player's faction. A base lost this way pays no bounty and doesn't
+  lighten your ledger. Configurable.
 - **Scaling bounties**: vanilla posts 40k-80k on a base by tier, a spread
   sized for defenses that never grow. Here the bounty grows with the fight:
   40/105/170/235/300k by tier at defaults (tier 5 pays what vanilla pays for

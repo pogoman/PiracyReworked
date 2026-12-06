@@ -158,33 +158,88 @@
 	# --- Base garrison ---
 	# A defensive fleet stationed on each base, so a solo assault faces a real
 	# battle group and not a bare station. Strength scales with tier (FP =
-	# base + perTier x tier ordinal, so tier 1 ~40 up to tier 5 ~260). Built
+	# base + step x tier ordinal, so tier 1 = 40 up to tier 5 = 140). Built
 	# with standard pirate generation, so it uses the pirates' roster
 	# including any blueprints you've sold them. Re-forms this many days after
-	# being destroyed if the base still stands; despawns with the base.
+	# being destroyed if the base still stands; despawns with the base. A
+	# garrison raised at a different strength (older version, changed setting,
+	# tier-up) is swapped for a right-sized one while you're out of the system.
 	"piratepat_garrisonEnabled": true,
 	"piratepat_garrisonFPBase": 40,
-	"piratepat_garrisonFPPerTier": 55,
+	"piratepat_garrisonFPStep": 25,
 	"piratepat_garrisonRespawnDays": 30,
 
 	# --- Base defenses ---
-	# Scale base defense fleets with base tier (vanilla stations get restored
-	# with tier, but defenders stay 2 light + 1 medium patrol forever).
-	# Tier 3: +1 medium patrol. Tier 4: +1 medium +1 heavy. Tier 5: +2 medium
-	# +2 heavy. Patrol fleet size scales linearly up to the max multiplier at
-	# tier 5.
-	"piratepat_defenseScaling": true,
-	"piratepat_defenseFleetSizeMax": 2.0,
+	# The war chest's money goes into the STATION. Vanilla never builds a
+	# pirate base past an Orbital Station: tiers 1-3 are that station with
+	# modules missing, tiers 4 and 5 the same intact one. With station scaling
+	# on, tier 4 is a Battlestation and tier 5 a Star Fortress, in whichever
+	# tech line the base rolled. Applies to existing bases on load, and
+	# switches back live if turned off.
+	"piratepat_stationScaling": true,
+	# Patrols are left to vanilla, which already grows them with tier (a
+	# tier-5 base fields 4 light, 3 medium and 2 heavy patrols). This is the
+	# one knob: a multiplier on patrol fleet size at tier 5, scaled linearly
+	# from 1.0 at tier 1. 1.0 = vanilla sizes; below 1 shrinks them.
+	"piratepat_patrolSizeTier5": 1.0,
+	# Raid fleets are sized separately from patrols: a multiplier on raid
+	# fleet size at tier 5, scaled linearly from 1.0 at tier 1. 2.0 matches
+	# the raids bases sent before patrols were handed back to vanilla. The
+	# war chest pays for (and recoups spoils on) the unscaled raid, so this
+	# changes the fight, not the economy.
+	"piratepat_raidSizeTier5": 2.0,
 
 	# --- Base bounties ---
 	# Vanilla posts 40k-80k by tier - a spread sized for defenses that never
-	# grow. With the garrison and scaling patrols a tier-5 base is several
-	# times the fight, so its bounty scales the same way: tier-1 figure plus
+	# grow. With the garrison and a real fortress at the top tiers a tier-5
+	# base is several times the fight, so its bounty scales too: tier-1 figure plus
 	# a step per tier (40/105/170/235/300k at defaults; tier 5 matches
 	# vanilla's large Luddic Path base). Off = vanilla's pirateBaseBounty1..5.
 	"piratepat_baseBountyScaling": true,
 	"piratepat_baseBountyTier1": 40000,
 	"piratepat_baseBountyPerTier": 65000,
+
+	# --- Raids on your colonies ---
+	# Vanilla refuses outright to raid a system holding a player colony, which
+	# is why a base preying on you only ever disrupts your shipping. With this
+	# on, war-chest bases raid your systems exactly as they raid anyone
+	# else's: same raid fleets, same stages, same war-chest cost and spoils,
+	# same warning in your intel. Same conditions too - your colonies must be
+	# hostile to the base's faction and within the base's normal reach. Four
+	# things still buy you peace: this switch, a standing deal with that
+	# base's commander, Kanta's Protection, and Piracy Respite for as long as
+	# it holds (it gives way under the same piercing thresholds as pirate
+	# activity, below).
+	"piratepat_raidPlayerColonies": true,
+
+	# --- Faction strikes on pirate bases ---
+	# The factions hit back. A faction with a colony in the system a base is
+	# preying on may send its military to destroy that base - real task forces
+	# from its own military markets, on the same expedition machinery vanilla
+	# uses, shown in your intel. It must be hostile to the base's faction and
+	# must have the means: the strike is sized to the base's actual defenses
+	# (station, garrison, patrols), so a Star Fortress takes several times the
+	# force a tier-1 wreck does, and a faction whose military can't field that
+	# much doesn't try. Never the player's faction, pirates, or machine
+	# factions. One strike at a time sector-wide. A base that falls to a strike
+	# is simply gone - no bounty, and your contribution ledger doesn't lighten.
+	"piratepat_strikesEnabled": true,
+	# chance per month that an eligible faction launches a strike
+	"piratepat_strikeChancePerMonth": 0.15,
+	# how much stronger than the base's defenses a strike is planned to be.
+	# Also the bar for "has the means": higher = fewer factions can try.
+	"piratepat_strikeStrengthMult": 1.25,
+	# fraction of its patrol strength (three strongest military markets) a
+	# faction will commit to a strike. Higher = bigger bases are within reach.
+	"piratepat_strikeCommitFraction": 0.75,
+	# days before the same faction will mount another strike
+	"piratepat_strikeCooldownDays": 180,
+	# Retaliation: a faction raided from a base answers with a strike on THAT
+	# base - no monthly roll, no cooldown - as soon as no other strike is
+	# underway, provided it has the means. The grudge is held this many days
+	# (a faction that can't field the force yet keeps checking until then).
+	"piratepat_strikeRetaliation": true,
+	"piratepat_retaliationWindowDays": 180,
 
 	# --- Respite piercing ---
 	# Piracy Respite ("pirates are wary of attacking you") is vanilla's
@@ -193,7 +248,8 @@
 	# contribution and your share of the underworld's income both exceed these
 	# thresholds, bases funded by the chest resume preying on your colonies
 	# (pirate activity condition: accessibility/stability drain and ambient
-	# fleets - never raids). Your share dilutes over time if you stop
+	# fleets - and raids, if raids on your colonies are on). Your share
+	# dilutes over time if you stop
 	# contributing, so laying off eventually restores the respite.
 	"piratepat_respitePiercing": true,
 	"piratepat_pierceMinContribution": 500000,
