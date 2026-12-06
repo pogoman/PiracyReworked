@@ -213,7 +213,8 @@ on screen the whole time.
   or an unpierced Piracy Respite still keeps the raiders away. Configurable.
 - **The factions hit back**: a faction with a colony in the system a base is
   preying on may send its military to destroy that base - real task forces
-  from its own military markets, visible in your intel. It has to be hostile
+  from its own military markets that set out the day the strike is ordered.
+  You're told when it launches, when it should arrive and how it ends. It has to be hostile
   to the pirates and has to have the means: a strike is sized to the base's
   actual defenses, so a Star Fortress takes several times the force a tier 1
   wreck does, and a minor power simply can't. A faction that gets raided

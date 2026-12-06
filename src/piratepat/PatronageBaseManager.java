@@ -182,6 +182,12 @@ public class PatronageBaseManager extends PirateBaseManager {
 			if (PiratePatConfig.enabled() && PiratePatConfig.plunderEnabled()) {
 				pollShippingDisruptions();
 			}
+			// every few days, so a raided faction answers promptly
+			if (PiratePatConfig.enabled() && PiratePatConfig.strikesEnabled()
+					&& PiratePatConfig.strikeRetaliation()) {
+				noteRaidGrievances();
+				considerRetaliation();
+			}
 		}
 
 		spawnInterval.advance(days);
@@ -189,10 +195,6 @@ public class PatronageBaseManager extends PirateBaseManager {
 			if (PiratePatConfig.enabled()) {
 				trackAdoptedBaseRaids();
 				checkBasePurchase();
-				if (PiratePatConfig.strikesEnabled() && PiratePatConfig.strikeRetaliation()) {
-					noteRaidGrievances();
-					considerRetaliation();
-				}
 			}
 		}
 	}
@@ -535,6 +537,8 @@ public class PatronageBaseManager extends PirateBaseManager {
 		PirateBaseIntel base;
 		List<MarketAPI> sources;
 		float fp;
+		// for the debug log
+		float strPerFP, defense, fleetStr, stationStr, neededFP, availableFP;
 	}
 
 	/** Rough fleet points of a light / medium / heavy patrol, before the market's fleet-size multiplier. */
@@ -613,7 +617,7 @@ public class PatronageBaseManager extends PirateBaseManager {
 	 */
 	protected boolean launchStrike(StrikePlan plan, String raidedSystem) {
 		BaseStrikeIntel strike = new BaseStrikeIntel(plan.faction, plan.sources, plan.base,
-				plan.fp, 20f + random.nextFloat() * 20f, raidedSystem);
+				plan.fp, raidedSystem);
 		if (strike.isEnding() || strike.isEnded()) return false; // no route to the base
 
 		activeStrike = strike;
@@ -628,7 +632,12 @@ public class PatronageBaseManager extends PirateBaseManager {
 			log.info("Base strike" + (raidedSystem != null ? " (retaliation)" : "") + ": "
 					+ plan.faction.getId() + " -> " + plan.base.getMarket().getName()
 					+ " (tier " + (plan.base.getTier().ordinal() + 1) + "), " + (int) plan.fp
-					+ " FP from " + plan.sources.size() + " market(s)");
+					+ " FP (before fleet-size mult) from " + plan.sources.size() + " market(s); strength "
+					+ (int) (plan.fp * plan.strPerFP) + " (" + String.format("%.2f", plan.strPerFP)
+					+ "/FP) vs defense " + (int) plan.defense + " = pirate fleets "
+					+ (int) plan.fleetStr + " + station " + (int) plan.stationStr
+					+ "; needed " + (int) plan.neededFP + " FP, available " + (int) plan.availableFP
+					+ " FP; ETA " + (int) strike.getETA() + " days");
 		}
 		return true;
 	}
@@ -818,6 +827,12 @@ public class PatronageBaseManager extends PirateBaseManager {
 		plan.sources = military;
 		// a little slack either way, so the outcome isn't a foregone conclusion
 		plan.fp = Math.min(availableFP, neededFP * (0.85f + random.nextFloat() * 0.4f));
+		plan.strPerFP = strPerFP;
+		plan.defense = BaseStrikeIntel.defenseStrength(base);
+		plan.stationStr = BaseStrikeIntel.stationStrength(base);
+		plan.fleetStr = plan.defense - plan.stationStr;
+		plan.neededFP = neededFP;
+		plan.availableFP = availableFP;
 		return plan;
 	}
 

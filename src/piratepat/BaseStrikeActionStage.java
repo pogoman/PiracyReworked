@@ -159,6 +159,13 @@ public class BaseStrikeActionStage extends ActionStage implements FleetActionDel
 	protected void autoresolve() {
 		float str = WarSimScript.getFactionStrength(intel.getFaction(), base.getSystem());
 		float defense = BaseStrikeIntel.defenseStrength(base);
+		if (PiratePatConfig.debugLogging()) {
+			float station = BaseStrikeIntel.stationStrength(base);
+			PatronageBaseManager.log.info("Base strike resolved off-screen: " + intel.getFaction().getId()
+					+ " strength " + (int) str + " vs defense " + (int) defense + " = pirate fleets "
+					+ (int) (defense - station) + " + station " + (int) station + " at "
+					+ base.getMarket().getName() + " -> " + (defense >= str ? "repelled" : "base destroyed"));
+		}
 		if (defense >= str) {
 			fail();
 			return;

@@ -18,7 +18,6 @@ import com.fs.starfarer.api.impl.campaign.fleets.RouteManager.RouteData;
 import com.fs.starfarer.api.impl.campaign.ids.MemFlags;
 import com.fs.starfarer.api.impl.campaign.intel.bases.PirateBaseIntel;
 import com.fs.starfarer.api.impl.campaign.intel.punitive.PEAssembleStage;
-import com.fs.starfarer.api.impl.campaign.intel.punitive.PEOrganizeStage;
 import com.fs.starfarer.api.impl.campaign.intel.punitive.PEReturnStage;
 import com.fs.starfarer.api.impl.campaign.intel.punitive.PETravelStage;
 import com.fs.starfarer.api.impl.campaign.intel.raid.BaseRaidStage;
@@ -59,7 +58,7 @@ public class BaseStrikeIntel extends RaidIntel implements RaidDelegate {
 	protected StrikeOutcome outcome;
 
 	public BaseStrikeIntel(FactionAPI faction, List<MarketAPI> sources, PirateBaseIntel base,
-			float strikeFP, float organizeDays, String retaliationFor) {
+			float strikeFP, String retaliationFor) {
 		super(base.getSystem(), faction, null);
 		this.delegate = this;
 		this.retaliationFor = retaliationFor;
@@ -78,7 +77,10 @@ public class BaseStrikeIntel extends RaidIntel implements RaidDelegate {
 			return;
 		}
 
-		addStage(new PEOrganizeStage(this, from, organizeDays));
+		// no organize stage: this isn't an attack on the player, so there is
+		// no weeks-long public build-up - the task forces muster from their
+		// markets the day the strike is ordered, sized to the base as it is
+		// that day, and sail
 
 		float abortMult = 0.5f;
 		PEAssembleStage assemble = new PEAssembleStage(this, gather);
@@ -99,7 +101,17 @@ public class BaseStrikeIntel extends RaidIntel implements RaidDelegate {
 
 		addStage(new PEReturnStage(this));
 
-		Global.getSector().getIntelManager().addIntel(this, !shouldSendUpdate());
+		Global.getSector().getIntelManager().addIntel(this, false);
+	}
+
+	/**
+	 * Always tell the player: the launch (with its ETA), and how it ended,
+	 * wherever they are. Vanilla only reports raids within comm relay range,
+	 * which is how a strike could vanish from the intel screen unexplained.
+	 */
+	@Override
+	public boolean shouldSendUpdate() {
+		return true;
 	}
 
 	/**
@@ -113,7 +125,13 @@ public class BaseStrikeIntel extends RaidIntel implements RaidDelegate {
 		StarSystemAPI system = base.getSystem();
 		FactionAPI pirates = base.getMarket().getFaction();
 		return WarSimScript.getFactionStrength(pirates, system)
-				+ WarSimScript.getStationStrength(pirates, system, base.getEntity());
+				+ stationStrength(base);
+	}
+
+	/** The station's share of defenseStrength. */
+	public static float stationStrength(PirateBaseIntel base) {
+		return WarSimScript.getStationStrength(base.getMarket().getFaction(), base.getSystem(),
+				base.getEntity());
 	}
 
 	public PirateBaseIntel getBase() {
