@@ -1,5 +1,5 @@
 [center][size=20pt][b]Piracy Reworked[/b][/size]
-[i]v0.2.0 - the underworld runs on your money - for Starsector 0.98a-RC8[/i][/center]
+[i]v0.3.0 - the underworld runs on your money - for Starsector 0.98a-RC8[/i][/center]
 
 [hr]
 
@@ -11,7 +11,7 @@ In vanilla, trading with the transponder off has literally zero consequences - a
 
 [size=14pt][b]Download[/b][/size]
 
-[url=https://github.com/pogoman/PiracyReworked/releases/download/v0.2.0/PiracyReworked-0.2.0.zip]PiracyReworked-0.2.0.zip[/url]
+[url=https://github.com/pogoman/PiracyReworked/releases/download/v0.3.0/PiracyReworked-0.3.0.zip]PiracyReworked-0.3.0.zip[/url]
 
 Extract into your Starsector [tt]mods/[/tt] folder and enable it in the launcher. Safe to add to an existing save.
 
@@ -112,6 +112,7 @@ Everything above is tunable. With [url=https://fractalsoftworks.com/forum/index.
 [li][b]LunaLib[/b] - optional, for the in-game config menu[/li]
 [li]Vanilla-only - no other hard dependencies[/li]
 [li]Safe to [b]add[/b] to an existing save: existing raiding bases are adopted as-is[/li]
+[li]Safe to [b]update[/b] from v0.2.0: existing bases get their new stations on load, and their garrisons are resized the next time you are out of the system[/li]
 [li]Safe to [b]update[/b] from v0.1.0: any personal bounties still standing against you are consolidated into one debt held by the collection house. With the debt system off (the default) it just sleeps; switch the system on and the notice and grace periods start from that day[/li]
 [li]Colony-crisis bases, Hostile Activity, Kanta's Protection and Piracy Respite are untouched[/li]
 [li]Overrides the cpc/hmdf rows of person_missions.csv with subclasses (behavior unchanged) - flag if another mod edits those[/li]
@@ -120,6 +121,15 @@ Everything above is tunable. With [url=https://fractalsoftworks.com/forum/index.
 [hr]
 
 [size=14pt][b]Changelog[/b][/size]
+
+[b]v0.3.0[/b]
+[list]
+[li]Bases now grow into real stations: a tier 4 base is a Battlestation and a tier 5 base a Star Fortress, in whichever tech line the base rolled. Applies to existing bases on load.[/li]
+[li]Patrols are handed back to vanilla's own per-tier numbers, so top-tier bases are no longer buried under defense fleets. The garrison is smaller too (40 up to 140 FP).[/li]
+[li]Raid fleets are sized separately and grow with tier (up to double at tier 5), without costing the war chest more.[/li]
+[li]Pirate bases raid your colonies like anyone else's (vanilla only disrupts your shipping). A deal with the base commander, Kanta's Protection or an unpierced Piracy Respite still keeps them away. Configurable.[/li]
+[li]The factions hit back: a faction preyed on by a base may send real task forces from its military markets to destroy it, sized to the base's actual defenses. A faction raided from a base retaliates against that base. Strikes set out the day they're ordered, and you're told when one launches, when it should arrive and how it ends. Configurable.[/li]
+[/list]
 
 [b]v0.2.0[/b]
 [list]
