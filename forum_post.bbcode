@@ -1,11 +1,5 @@
 [center][size=20pt][b]Piracy Reworked[/b][/size]
-[i]v0.3.0 - the underworld runs on your money - for Starsector 0.98a-RC8[/i][/center]
-
-[hr]
-
-In vanilla, trading with the transponder off has literally zero consequences - and the moment you stop needing the black market, pirates stop mattering. This mod does neither of those things. It doesn't punish you for smuggling; it makes the pirates [b]spend your money[/b]. And it gives a rich late-game captain reasons to keep dealing with the underworld long after the black market's prices stop being interesting.
-
-[b]Piracy Reworked[/b] is standalone and vanilla-only: a closed-loop pirate war economy you can bankroll, contain, or burn to the ground.
+[i]v0.3.0 - the factions hit back - for Starsector 0.98a-RC8[/i][/center]
 
 [hr]
 
@@ -13,140 +7,156 @@ In vanilla, trading with the transponder off has literally zero consequences - a
 
 [url=https://github.com/pogoman/PiracyReworked/releases/download/v0.3.0/PiracyReworked-0.3.0.zip]PiracyReworked-0.3.0.zip[/url]
 
-Extract into your Starsector [tt]mods/[/tt] folder and enable it in the launcher. Safe to add to an existing save.
+Extract into your Starsector mods/ folder and enable it in the launcher. It extracts to mods/PiracyReworked - overwrite your existing folder rather than keeping both. Safe to add mid-save; saves from 0.1 and 0.2 carry on.
 
 [hr]
+
+[size=14pt][b]What it is[/b][/size]
+[list]
+[li]The black market is pirate infrastructure. Every credit that moves through it, yours and the sector's, feeds a pirate war chest that pays for raids and new bases[/li]
+[li]In vanilla, smuggling has no consequences and pirates stop mattering once you stop needing the black market. Here your money is what the pirates spend[/li]
+[li]A closed-loop pirate war economy you can bankroll, contain or burn to the ground[/li]
+[li]Standalone and vanilla-only. LunaLib optional. Safe to add mid-save[/li]
+[/list]
 
 [size=14pt][b]The war chest[/b][/size]
-
-Every black market transaction - buys and sells, transponder on or off (the authorities may not see you, but the pirates are the counterparty) - feeds a sector-wide pirate war chest. Sales are valued at actual demand-adjusted credits and weighted by usefulness to a war effort: weapons x3, ships x2, commodities x1, ore x0.5, and a flat bonus for blueprints on top of the vanilla behavior. Wash-trading nets to zero.
-
-The chest is a real economy, not a difficulty slider:
 [list]
-[li]Operating bases earn passive income - tuned to sustain their vanilla raid cadence, no more.[/li]
-[li]Launching a raid [b]costs[/b] the chest credits per fleet point. A broke underworld doesn't sail.[/li]
-[li]A successful raid pays spoils back with interest; a repelled raid is a pure loss.[/li]
-[li]When the chest covers the next base's cost, the pirates expand - bases are priced by tier (~94k to ~614k), and a flush underworld builds strongholds while a poor one rebuilds with wrecks.[/li]
+[li]Every black market transaction feeds it: buys and sells, transponder on or off. The authorities may not see you, but the pirates are the counterparty[/li]
+[li]Sales count at their real demand-adjusted value, weighted by use to a war effort: weapons x3, ships x2, commodities x1, ore x0.5, plus a flat bonus for blueprints. Wash-trading nets to zero[/li]
+[li]Operating bases earn passive income, tuned to pay for their vanilla raid cadence and no more[/li]
+[li]A raid costs the chest credits per fleet point. A broke underworld doesn't sail[/li]
+[li]A successful raid pays spoils back with interest; a repelled raid is a pure loss[/li]
+[li]When the chest covers the next base, the pirates build one. Bases are priced by tier (~94k to ~614k): a flush underworld builds strongholds, a poor one rebuilds with wrecks[/li]
+[li]Smuggle and the underworld snowballs. Repel raids and it stalls at break-even. Hunt bases and it shrinks: each kill destroys the pirates' investment and their income[/li]
 [/list]
 
-The strategic grammar: [i]smuggle[/i] and the underworld snowballs. [i]Repel raids[/i] and it stagnates at break-even. [i]Hunt bases[/i] and it shrinks - each kill destroys the pirates' investment and their income.
-
-[hr]
+[center][img]https://raw.githubusercontent.com/pogoman/PiracyReworked/main/Picture7.png[/img]
+[i]The Pirate War Chest intel screen: the chest, its income, the bases, and how much of it you paid for.[/i][/center]
 
 [size=14pt][b]The underworld tithe[/b][/size]
-
-The underworld also collects a monthly cut of the [b]sector's[/b] illegal trade - the same commodity flows vanilla routes as smuggling fleets, counted at both ends of every run. Income that scales with the size of the economy instead of your personal habits, so pirates stay financed late game even if you never fence another crate.
-
-Your colonies are clients whether you like it or not: a big colony's drug and organ demand is met by smuggling into it, and your markets' share of the tithe gets its own intel line. Free ports - anyone's, yours included - fence at a multiplier. Free Port finally has an underworld price tag.
-
-Wipe out every base and only a trickle flows. Eradication buys years of quiet - but piracy follows interstellar civilization, and the trickle eventually re-founds a base.
-
-[hr]
+[list]
+[li]The underworld takes a monthly cut of the sector's own illegal trade: the smuggling flows vanilla already routes, counted at both ends of every run[/li]
+[li]That income grows with the economy, not with your habits, so the pirates stay funded late game even if you never fence another crate[/li]
+[li]Your colonies are clients whether you like it or not: a big colony's drug and organ demand is met by smuggling, and your markets' share gets its own line on the intel screen[/li]
+[li]Free ports, yours included, pay at a multiplier. Free Port finally has an underworld price[/li]
+[li]Wipe out every base and only a trickle flows. That buys years of quiet, but the trickle eventually founds a new base[/li]
+[/list]
 
 [size=14pt][b]The broker[/b][/size]
-
-Underworld-tagged [b]contacts[/b] offer, alongside their regular job list, to have things [i]sourced[/i]:
-
 [list]
-[li][b]Industrial equipment - real theft.[/b] The menu lists colony items actually installed at NPC colonies, each entry naming its source. The price carries a danger premium scaled to the source's real defenses, and a source the network's best base can't crack shows greyed out - feed the war chest and the menu opens up. On success the item is [b]removed from the victim colony's industry[/b]. Theft, not manufacture.[/li]
-[li][b]Blueprints.[/b] A small rotating monthly menu of rare blueprints liberated from faction archives - and of course the pirates keep a copy for themselves.[/li]
+[li]Underworld contacts offer, beside their regular jobs, to have things sourced. The option appears at Favorable, and the contact's importance sets the network's reach[/li]
+[li][b]Industrial equipment, by real theft.[/b] The menu lists colony items actually installed at NPC colonies, each naming its source. The price carries a danger premium from the source's real defenses; a source the network's best base can't crack is greyed out. On success the item is removed from the victim colony[/li]
+[li][b]Blueprints.[/b] A small monthly menu of rare blueprints taken from faction archives. The pirates keep a copy[/li]
+[li]Full deposit up front, straight into the war chest, and all of it counts as your patronage[/li]
+[li]Each order is filled by a real raid from an operating base, resolved by the game's raid sim against the target's actual defenses. Repelled: half back. No bases at all: your deposit pays for the rebuild that will fill the order[/li]
+[li]Money spent on vanilla underworld contact jobs (custom production markups, hand-me-down freighters) feeds the chest the same way[/li]
 [/list]
-
-Full deposit up front, straight into the war chest - and it counts as your personal patronage in full. Fulfillment is a [b]real raid[/b] by an operating pirate base, resolved by the actual raid sim against the target's actual defenses. Repelled raid: half back. No bases at all? The broker still deals - your deposit is quite literally financing the reconstruction that will fulfill it.
-
-Access works the way vanilla contacts work: the option appears at Favorable rep, and the network's reach scales with the contact's importance - the crown jewels need a well-placed contact. Money spent on vanilla underworld contact jobs (custom production markups, hand-me-down freighters) feeds the chest the same way.
-
-[hr]
 
 [size=14pt][b]Fading wariness[/b][/size]
+[list]
+[li]Piracy Respite, vanilla's permanent reward for beating the pirate crisis, says pirates are wary of attacking you[/li]
+[li]That wariness fades once the chest overflows with your money. Past 500k lifetime and a 25% share by default, chest-funded bases prey on your colonies again: the vanilla pirate activity condition and, unless switched off, raids[/li]
+[li]Your share dilutes as the underworld earns its own money, so laying off restores the respite. Hunting pirates offsets your ledger directly[/li]
+[/list]
 
-Piracy Respite - vanilla's permanent reward for beating the pirate crisis - says pirates are [i]wary[/i] of attacking you. Wariness fades when the war chest overflows with your own money: past the thresholds (500k lifetime / 25% share by default), chest-funded bases resume preying on your colonies - the vanilla pirate activity condition and, unless switched off, raids. Your share dilutes as the underworld earns its own money, so laying off eventually restores the respite - and hunting pirates offsets your ledger directly.
-
-[hr]
+[size=14pt][b]Bases, raids and strikes[/b][/size]
+[list]
+[li]Vanilla never builds a pirate base past an Orbital Station. Here a tier 4 base is a Battlestation and a tier 5 base a Star Fortress, with a modest garrison that grows with tier[/li]
+[li]Patrols stay at vanilla's per-tier numbers: the money goes into the station, not a swarm of fleets around it[/li]
+[li]Raid fleets grow with tier, up to double at tier 5, without costing the chest more[/li]
+[li]Pirate bases raid your colonies like anyone else's (vanilla only disrupts your shipping). Your colonies have to be hostile to the base's faction; a deal with the base commander, Kanta's Protection or an unpierced Piracy Respite still keeps the raiders away[/li]
+[li][b]The factions hit back.[/b] A faction preyed on by a base may send task forces from its own military markets to destroy it. It has to be hostile to the pirates and have the means: a strike is sized to the base's real defenses, so a Star Fortress takes several times what a tier 1 wreck does[/li]
+[li]A faction raided from a base retaliates against that base as soon as it can field the force[/li]
+[li]A strike sets out the day it is ordered. You are told when it launches, when it should arrive and how it ends. One at a time sector-wide, never the player's faction. A base lost this way pays no bounty and doesn't lighten your ledger[/li]
+[li]Base bounties scale with tier: 40/105/170/235/300k by default instead of vanilla's 40-80k[/li]
+[li]Machine factions (the Remnants and their like) are outside the underworld economy: no tithe, no commissioned raids against them, no debt from anything you take from them[/li]
+[li]Kept vanilla: raid cadence, tier progression, station restoration, the post-kill respawn freeze, the first-year grace period[/li]
+[/list]
 
 [size=14pt][b]What you owe[/b][/size]
-
-[b]Off by default[/b] - switch it on in the LunaLib menu or in [tt]settings.json[/tt]. Safe to flip either way mid-campaign: off, every collector stands down and nothing accrues or bills; back on, any sleeping balance wakes with its notice and grace periods restarted.
-
-Smuggling through a faction's black market doesn't put a price on your head - it puts you in a ledger. What they lost isn't the cargo, it's the 30% tariff they'd have collected had it crossed their docks legally - and that evaded duty becomes a [i]receivable[/i] in your name, which a collection house in independent space buys up cheap and comes to collect. Still no faction rep consequences, because nothing can be proven well enough for open hostilities - just one balance, compounding every month, and people who want it. Accrual is gated on the market's vanilla smuggling suspicion: quiet transponder-off trading generates nothing, brazen trading gets you billed. Commissioning a raid through the broker adds a cut of the deposit - a raid is loud.
-
-[b]There is no pay-off button.[/b] Not on the intel screen, not at a market, not through your contacts. It is settled fleet-to-fleet, in the interaction dialog, when a collector catches you.
-
 [list]
-[li][b]One collector, sized off your fleet, not off the money.[/b] There is only ever one collector fleet, sent at full strength from the first day - 1.2x your combat fleet points, no ladder of baby fleets, no escalation, no second crew while the first is alive. A two-frigate captain gets sent something they can fight, never a doomstack, and no collector fields a hull class more than one step above your biggest warship.[/li]
-[li][b]Pay, take terms, fight, or cut the link.[/b] Terms are on the table even at zero credits: the balance becomes a monthly repayment drawn through the vanilla monthly report, and collectors stop coming entirely while it runs. Miss enough of them and they stop being patient. Running is allowed - a small fleet needs an out - and the same crew simply keeps hunting.[/li]
-[li][b]Lose the fight and they collect anyway.[/b] Boarding parties take credits first, then cargo by value, until the balance is covered - and the balance drops by what they took. Never your people, never your AI cores, never your last supplies and fuel.[/li]
-[li][b]Kill every officer and the debt dies with them.[/b] The contract lives in the crew's officers - the captain's flagship and every hull with an officer aboard. Finish all of them, however many fights it takes, and there is nobody left to collect: the balance is written off. Let one get away and they find you again.[/li]
-[li][b]Stop paying and the house cuts its losses.[/b] Default on your terms and your paper is sold, at a discount, to people who do not keep books. Interest doubles. The collectors are real pirates now, in pirate colours - and being their patron does not exempt you from being their debtor. (Or flip one setting and the house sells the moment you finish its crew, so the pirate crew is the one you have to kill.)[/li]
-[li][b]They quote numbers they made up.[/b] A third again to more than double, rounded to something suspiciously round - with your own balance printed right beside it, every time. A story point calls them on it, and the audit is permanent: no crew tries an invented figure on you again.[/li]
+[li][b]Off by default.[/b] Switch it on in LunaLib or settings.json. Safe either way mid-campaign: off, every collector stands down and nothing accrues; back on, a sleeping balance wakes with its notice and grace periods restarted[/li]
+[li]Smuggling doesn't put a price on your head, it puts you in a ledger. The faction lost the 30% tariff it would have collected, and that evaded duty becomes a debt that a collection house in independent space buys up. No reputation hit[/li]
+[li]Accrual follows vanilla smuggling suspicion: quiet trading costs nothing, brazen trading gets billed. Commissioning a broker raid adds a cut of the deposit[/li]
+[li]One balance, compounding at 3% a month[/li]
+[li][b]There is no pay-off button.[/b] Not on the intel screen, not at a market, not through a contact. It is settled fleet-to-fleet when a collector catches you[/li]
+[li][b]One collector, sized off your fleet.[/b] Full strength from day one at 1.2x your combat fleet points, never more than one hull class above your biggest warship. A two-frigate captain gets something they can fight[/li]
+[li]Pay, take terms, fight, or cut the link and run. Terms are offered even at zero credits: a monthly repayment through the vanilla monthly report, and no collectors while it runs. Miss enough payments and they stop being patient[/li]
+[li][b]Lose the fight and they collect anyway:[/b] credits first, then cargo by value, until the balance is covered. Never your people, your AI cores, or your last supplies and fuel[/li]
+[li][b]Kill every officer and the debt dies with them.[/b] The contract lives in the crew's officers. Finish all of them, however many fights it takes, and the balance is written off. Let one escape and they find you again[/li]
+[li][b]Default on your terms and your paper is sold to the pirates.[/b] Interest doubles to 6% a month and the collectors are real pirate fleets. Being their patron does not exempt you from being their debtor[/li]
+[li][b]They quote numbers they made up:[/b] a third more to more than double, with your true balance printed beside it. A story point calls them on it, and the audit is permanent[/li]
+[li]Agreeing to a figure makes it the balance. Sign for the lie and the lie is what you owe[/li]
 [/list]
 
-And agreeing to a figure [b]makes it[/b] the balance. Sign for the lie and the lie is what you owe from then on. The true number was on screen the whole time.
-
-[hr]
-
-[size=14pt][b]And the rest[/b][/size]
-
+[size=14pt][b]Compatibility[/b][/size]
 [list]
-[li]Vanilla never builds a pirate base past an Orbital Station. Here a tier 4 base is a Battlestation and a tier 5 base a Star Fortress, with a modest tier-scaled garrison on it. Patrols stay at vanilla's own per-tier numbers - the money goes into the station, not into a swarm of fleets around it. Raid fleets are sized separately and grow with tier.[/li]
-[li]Pirate bases raid [b]your[/b] colonies exactly as they raid everyone else's (vanilla only ever disrupts your shipping). Your colonies have to be hostile to the base's faction; a deal with the base commander, Kanta's Protection or an unpierced Piracy Respite still keeps the raiders away. Configurable.[/li]
-[li]The factions hit back: a faction with a colony in the system a base is preying on may send its military to destroy that base - real task forces, visible in your intel - if it is hostile to the pirates and has the means. Strikes are sized to the base's actual defenses, so a Star Fortress takes several times the force a tier 1 wreck does. A faction raided from a base retaliates against that base. Configurable.[/li]
-[li]Base bounties scale with tier to match: 40/105/170/235/300k at defaults instead of vanilla's 40-80k, so a tier 5 fortress pays like one. Configurable, or switch off for vanilla figures.[/li]
-[li]The "Pirate War Chest" intel screen is a full balance sheet: chest, income streams, operating bases, savings toward the next base, the recent ledger - and exactly how much of the pirate war economy [b]you[/b] bankrolled.[/li]
-[li]Machine factions (the Remnants and their like) are outside the underworld economy: no tithe, no commission raids against them, and nothing you take from them ever turns into a debt.[/li]
-[li]Kept vanilla: per-base raid strength and cadence, tier progression, station restoration, the post-kill respawn freeze, the first-year grace period.[/li]
-[/list]
-
-[hr]
-
-[size=14pt][b]Configuration[/b][/size]
-
-Everything above is tunable. With [url=https://fractalsoftworks.com/forum/index.php?topic=25658.0][b]LunaLib[/b][/url] enabled (optional) you get a live in-game settings menu - rates, thresholds, weights, caps, all of it. Without LunaLib the mod reads the same values from [tt]data/config/settings.json[/tt] and runs fine standalone.
-
-[hr]
-
-[size=14pt][b]Requirements & compatibility[/b][/size]
-
-[list]
-[li][b]Starsector 0.98a-RC8[/b][/li]
-[li][b]LunaLib[/b] - optional, for the in-game config menu[/li]
-[li]Vanilla-only - no other hard dependencies[/li]
-[li]Safe to [b]add[/b] to an existing save: existing raiding bases are adopted as-is[/li]
-[li]Safe to [b]update[/b] from v0.2.0: existing bases get their new stations on load, and their garrisons are resized the next time you are out of the system[/li]
-[li]Safe to [b]update[/b] from v0.1.0: any personal bounties still standing against you are consolidated into one debt held by the collection house. With the debt system off (the default) it just sleeps; switch the system on and the notice and grace periods start from that day[/li]
+[li]Existing raiding bases are adopted as they are when you add the mod[/li]
 [li]Colony-crisis bases, Hostile Activity, Kanta's Protection and Piracy Respite are untouched[/li]
-[li]Overrides the cpc/hmdf rows of person_missions.csv with subclasses (behavior unchanged) - flag if another mod edits those[/li]
+[li]Overrides the cpc/hmdf rows of person_missions.csv with subclasses (behaviour unchanged). Flag it if another mod edits those[/li]
 [/list]
+
+The settings menu (LunaLib, Shift+F2) holds every knob; without LunaLib the same values live in [tt]data/config/settings.json[/tt].
 
 [hr]
 
 [size=14pt][b]Changelog[/b][/size]
 
-[b]v0.3.0[/b]
+[b]0.3.0 - the factions hit back[/b]
+[spoiler]
+Pirate bases grow into real stations, raid your colonies, and the factions they prey on strike back. Saves from 0.2 carry on: existing bases get their new stations on load, and their garrisons are resized the next time you are out of the system.
+
+[b]Bases[/b]
 [list]
-[li]Bases now grow into real stations: a tier 4 base is a Battlestation and a tier 5 base a Star Fortress, in whichever tech line the base rolled. Applies to existing bases on load.[/li]
-[li]Patrols are handed back to vanilla's own per-tier numbers, so top-tier bases are no longer buried under defense fleets. The garrison is smaller too (40 up to 140 FP).[/li]
-[li]Raid fleets are sized separately and grow with tier (up to double at tier 5), without costing the war chest more.[/li]
-[li]Pirate bases raid your colonies like anyone else's (vanilla only disrupts your shipping). A deal with the base commander, Kanta's Protection or an unpierced Piracy Respite still keeps them away. Configurable.[/li]
-[li]The factions hit back: a faction preyed on by a base may send real task forces from its military markets to destroy it, sized to the base's actual defenses. A faction raided from a base retaliates against that base. Strikes set out the day they're ordered, and you're told when one launches, when it should arrive and how it ends. Configurable.[/li]
+[li]A tier 4 base is a Battlestation and a tier 5 base a Star Fortress, in whichever tech line the base rolled. Switching station scaling off returns them to vanilla live[/li]
+[li]Patrols are back to vanilla's own per-tier numbers, so top-tier bases are no longer buried under defense fleets[/li]
+[li]The garrison is smaller: 40 FP at tier 1 up to 140 FP at tier 5[/li]
 [/list]
 
-[b]v0.2.0[/b]
+[b]Raids[/b]
 [list]
-[li]Personal bounties replaced by [b]the debt[/b] (optional, off by default): one transferable, interest-bearing balance, settled only fleet-to-fleet when a collector catches you. No pay-off button anywhere. Safe to switch on or off mid-campaign.[/li]
-[li]Collector fleets are sized off your own combat fleet points instead of off the money owed, which kills the old doomstack-versus-two-frigates problem at the root.[/li]
-[li]Lose a stand-up fight to a collector and they collect by force - credits, then cargo - against the balance.[/li]
-[li]One collector fleet at full strength, and the debt dies with its officers: destroy every officered ship and the balance is written off.[/li]
-[li]Default on your terms and the house sells your paper to the pirates, who quote figures they made up. A story point audits them honest, permanently.[/li]
-[li]Existing bounties migrate into a debt on load - dormant until the debt system is switched on.[/li]
-[li]Pirate base bounties scale with tier (40k up to 300k at defaults) to match the scaled defenses.[/li]
+[li]Raid fleets are sized separately from patrols and grow with tier, up to double at tier 5. The war chest pays for the unscaled raid, so this changes the fight, not the economy[/li]
+[li]Pirate bases raid your colonies like anyone else's. A deal with the base commander, Kanta's Protection or an unpierced Piracy Respite still keeps them away. Configurable[/li]
 [/list]
 
-[b]v0.1.0[/b]
+[b]Faction strikes[/b]
 [list]
-[li]Initial release.[/li]
+[li]A faction with a colony in the system a base preys on may send task forces from up to three of its military markets to destroy that base[/li]
+[li]A strike is sized to the base's station, garrison and patrols on the day it is ordered. A faction that can't field that much doesn't try[/li]
+[li]A faction raided from a base retaliates against that base, with no monthly roll and no cooldown, as soon as it has the force and no other strike is underway. The grudge is held 180 days[/li]
+[li]Strikes set out the day they are ordered. You are told when one launches, when it should arrive and how it ends, wherever you are[/li]
+[li]A base destroyed by a strike pays no bounty and doesn't lighten your ledger[/li]
 [/list]
+[/spoiler]
+
+[b]0.2.0 - the debt[/b]
+[spoiler]
+Personal bounties are replaced by the debt (optional, off by default). Saves from 0.1 carry on: standing bounties are consolidated into one debt held by the collection house, asleep until you switch the debt system on.
+
+[list]
+[li]One transferable, interest-bearing balance, settled only fleet-to-fleet when a collector catches you. No pay-off button anywhere. Safe to switch on or off mid-campaign[/li]
+[li]Collector fleets are sized off your own combat fleet points instead of off the money owed, which ends the doomstack-versus-two-frigates problem[/li]
+[li]Lose a stand-up fight to a collector and they collect by force, credits then cargo, against the balance[/li]
+[li]One collector fleet at full strength, and the debt dies with its officers: destroy every officered ship and the balance is written off[/li]
+[li]Default on your terms and the house sells your paper to the pirates, who quote figures they made up. A story point audits them honest, permanently[/li]
+[li]Pirate base bounties scale with tier (40k up to 300k by default) to match the scaled defenses[/li]
+[/list]
+[/spoiler]
+
+[b]0.1.0 - initial release[/b]
+[spoiler]
+Initial release.
+[/spoiler]
 
 [hr]
+[center][size=14pt][b]Recommended mod collection for ultimate late game experience[/b][/size][/center]
+[center][i]Standalone, safe to add mid-save, can be run together or separately.[/i][/center]
 
-[size=10pt][i]Disclaimer: This post and mod were written using Claude's Fable AI model.[/i][/size]
+[list]
+[*][b][url=https://fractalsoftworks.com/forum/index.php?topic=35955]The Abyssal War[/url][/b] - the Threat colonizes the sector and invades the core worlds.
+[*][b][url=https://fractalsoftworks.com/forum/index.php?topic=35940]Remnant Retribution[/url][/b] - a late-game colony crisis.
+[*][b][url=https://fractalsoftworks.com/forum/index.php?topic=35957]Commerce Wars[/url][/b] - dominate a faction's markets or the military balance and they push back: ultimatums, tribute, enforcement fleets.
+[*][b][url=https://fractalsoftworks.com/forum/index.php?topic=35956]Piracy Reworked[/url][/b] - the underworld runs on your money: black-market trade funds a self-sustaining pirate war economy.
+[/list]
+
+[size=10pt][i]Disclaimer: These mods were written using Claude's Fable AI model. Design and testing by pogoman.[/i][/size]
